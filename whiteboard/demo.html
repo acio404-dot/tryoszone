@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Черновик пробника</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --navy: #0F2342;
+    --deep: #1A365D;
+    --mint: #38B2AC;
+    --mint-ink: #2C7A7B;
+    --mint-soft: #E6FFFA;
+    --ink: #1E293B;
+    --muted: #5B6B80;
+    --line: #D5DEE9;
+    --cool: #F5F8FB;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #FFFFFF;
+    color: var(--ink);
+    font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  button { font: inherit; }
+  button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+  /* верхняя панель пробника */
+  .top {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 56px;
+    padding: 0 16px;
+    background: var(--navy);
+    color: #fff;
+  }
+  .brand { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+  .brand strong { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand strong b { color: var(--mint); font-weight: 700; }
+  .brand span { font-size: 12px; color: #A9B8CC; }
+  .qnav {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 2px;
+  }
+  .qnav::-webkit-scrollbar { display: none; }
+  .qnav button {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    background: transparent;
+    color: #DCE6F2;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .qnav button:hover { border-color: rgba(255, 255, 255, 0.45); }
+  .qnav button.answered { background: rgba(56, 178, 172, 0.25); border-color: var(--mint); color: #fff; }
+  .qnav button[aria-current="true"] { background: #fff; border-color: #fff; color: var(--navy); }
+  .qnav button.has-notes::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #FDE047;
+    box-shadow: 0 0 0 1.5px var(--navy);
+  }
+  .timer { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; white-space: nowrap; }
+  .timer span { font-size: 12px; color: #A9B8CC; }
+  .timer strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* лист */
+  .board { position: relative; flex: 1; min-height: 0; }
+
+  /* карточка задания поверх листа */
+  .task {
+    position: absolute;
+    z-index: 10;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, calc(100% - 32px));
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 20px 44px -20px rgba(15, 35, 66, 0.38), 0 2px 8px rgba(15, 35, 66, 0.06);
+  }
+  .task.placed { transform: none; }
+  .task-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+    background: var(--cool);
+    border-bottom: 1px solid #E6ECF3;
+    border-radius: 16px 16px 0 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .task.collapsed .task-head { border-bottom: 0; border-radius: 16px; }
+  .task-head.dragging { cursor: grabbing; }
+  .grip { flex: none; color: #9AA9BB; display: grid; }
+  .task-no { font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .task-no span { color: var(--muted); font-weight: 500; }
+  .topic {
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--mint-soft);
+    color: var(--mint-ink);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .collapse {
+    margin-left: auto;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .collapse:hover { background: #E8EEF5; color: var(--navy); }
+  .collapse svg { transition: transform 0.15s ease; }
+  .task.collapsed .collapse svg { transform: rotate(180deg); }
+  .task-body { padding: 16px 18px 4px; }
+  .q { margin: 0 0 14px; font-size: 17px; line-height: 1.6; text-wrap: pretty; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 6px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .opt:hover { border-color: #A9B8CC; }
+  .opt .l {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: #EEF2F7;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .opt[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+  .opt[aria-pressed="true"] .l { background: var(--mint); color: #fff; }
+  .task-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 18px 14px;
+  }
+  .hint { font-size: 12.5px; color: var(--muted); text-align: center; text-wrap: balance; }
+  .step {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--navy);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .step.next { background: var(--mint); border-color: var(--mint); color: #fff; }
+  .step.next:hover { background: #319795; }
+  .step:disabled { opacity: 0.4; cursor: default; }
+  .task.collapsed .task-body, .task.collapsed .task-foot { display: none; }
+
+  @media (max-width: 640px) {
+    .brand span { display: none; }
+    .top { gap: 10px; padding: 0 12px; }
+    .timer span { display: none; }
+    .qnav { justify-content: flex-start; }
+    .hint { display: none; }
+    .q { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .collapse svg { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <strong>TR-YOS <b>Zone</b></strong>
+    <span>Пробник · Математика</span>
+  </div>
+  <nav class="qnav" id="qnav" aria-label="Задания"></nav>
+  <div class="timer" aria-live="off">
+    <span>Осталось</span>
+    <strong id="timer">45:00</strong>
+  </div>
+</header>
+
+<main class="board" id="board">
+  <article class="task" id="task" aria-labelledby="task-no">
+    <div class="task-head" id="task-head">
+      <span class="grip" title="Перетащите, чтобы подвинуть задание">
+        <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>
+      </span>
+      <span class="task-no" id="task-no"></span>
+      <span class="topic" id="topic"></span>
+      <button type="button" class="collapse" id="collapse" aria-expanded="true" aria-label="Свернуть задание" title="Свернуть задание">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+    </div>
+    <div class="task-body">
+      <p class="q" id="question"></p>
+      <div class="opts" id="opts" role="group" aria-label="Варианты ответа"></div>
+    </div>
+    <div class="task-foot">
+      <button type="button" class="step" id="prev">← Назад</button>
+      <span class="hint">У каждого задания свой лист. Записи сохраняются.</span>
+      <button type="button" class="step next" id="next">Далее →</button>
+    </div>
+  </article>
+</main>
+
+<script src="tryos-whiteboard.js"></script>
+<script>
+(function () {
+  const EXAM = 'tryos-demo-math';
+  const TASKS = [
+    { topic: 'Алгебра', q: 'Если 3x − 7 = 2x + 5, то чему равно x² − 144?', opts: ['0', '12', '24', '144', '−144'] },
+    { topic: 'Числа', q: 'Сумма трёх последовательных чётных чисел равна 78. Найдите наибольшее из них.', opts: ['24', '26', '28', '30', '32'] },
+    { topic: 'Геометрия', q: 'Катеты прямоугольного треугольника равны 6 и 8. Найдите высоту, проведённую к гипотенузе.', opts: ['4', '4,8', '5', '5,2', '6'] },
+    { topic: 'Логика', q: 'Найдите следующее число: 2, 6, 12, 20, 30, …', opts: ['36', '40', '42', '44', '48'] },
+    { topic: 'Комбинаторика', q: 'Сколькими способами можно рассадить 4 человек на 4 стула в ряд, если двое из них хотят сидеть рядом?', opts: ['6', '8', '12', '18', '24'] },
+    { topic: 'Геометрия', q: 'Хорда длиной 16 находится на расстоянии 6 от центра окружности. Найдите радиус окружности.', opts: ['8', '9', '10', '12', '14'] },
+    { topic: 'Функции', q: 'f(x) = 2x + 3, g(x) = x² − 1. Найдите f(g(2)).', opts: ['7', '9', '11', '13', '15'] },
+    { topic: 'Задачи', q: 'Первая труба наполняет бассейн за 6 часов, вторая — за 3 часа. За сколько часов они наполнят бассейн вместе?', opts: ['1,5', '2', '2,5', '3', '4,5'] }
+  ];
+  const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+  const sheetId = i => 'q' + (i + 1);
+
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* хранилище недоступно */ } };
+
+  const answers = load(EXAM + '::answers', {});
+  let current = Math.min(Math.max(0, load(EXAM + '::current', 0)), TASKS.length - 1);
+
+  const board = document.getElementById('board');
+  const card = document.getElementById('task');
+  const head = document.getElementById('task-head');
+  const nav = document.getElementById('qnav');
+
+  // Черновик: один экземпляр на весь пробник, листы переключаются по заданию
+  const pad = TryosWhiteboard.create({
+    container: board,
+    storageKey: EXAM,
+    sheet: sheetId(current),
+    textFont: '"Caveat", "Segoe Print", "Bradley Hand", cursive',
+    onChange: () => renderNav()
+  });
+
+  // Пример записей на первом листе, чтобы было видно, как выглядит решение
+  if (!load(EXAM + '::seeded', false)) {
+    save(EXAM + '::seeded', true);
+    if (!pad.hasContent('q1')) {
+      const blue = '#2563EB', red = '#DC2626';
+      pad.importData('q1', { v: 1, view: { x: 0, y: 0, s: 1 }, items: [
+        { t: 'text', x: 48, y: 400, text: '3x − 7 = 2x + 5', size: 30, c: blue },
+        { t: 'text', x: 48, y: 442, text: '3x − 2x = 5 + 7', size: 30, c: blue },
+        { t: 'text', x: 60, y: 484, text: 'x = 12', size: 30, c: blue },
+        { t: 'ellipse', a: [44, 480], b: [140, 526], c: red, w: 2 },
+        { t: 'arrow', a: [152, 503], b: [236, 503], c: red, w: 2 },
+        { t: 'hl', pts: [250, 503, 0.5, 520, 503, 0.5], c: '#FDE047', w: 22 },
+        { t: 'text', x: 250, y: 484, text: 'x² − 144 = 144 − 144 = 0', size: 30, c: blue }
+      ] });
+    }
+  }
+
+  function renderNav() {
+    nav.innerHTML = TASKS.map((t, i) => {
+      const cls = [answers[i] != null ? 'answered' : '', pad.hasContent(sheetId(i)) ? 'has-notes' : ''].join(' ').trim();
+      const label = 'Задание ' + (i + 1) + (answers[i] != null ? ', ответ ' + LETTERS[answers[i]] : '') + (cls.includes('has-notes') ? ', есть записи' : '');
+      return '<button type="button" data-i="' + i + '" class="' + cls + '" aria-current="' + (i === current) + '" aria-label="' + label + '">' + (i + 1) + '</button>';
+    }).join('');
+  }
+
+  function renderTask() {
+    const t = TASKS[current];
+    document.getElementById('task-no').innerHTML = 'Задание ' + (current + 1) + ' <span>из ' + TASKS.length + '</span>';
+    document.getElementById('topic').textContent = t.topic;
+    document.getElementById('question').textContent = t.q;
+    document.getElementById('opts').innerHTML = t.opts.map((o, i) =>
+      '<button type="button" class="opt" data-a="' + i + '" aria-pressed="' + (answers[current] === i) + '"><span class="l">' + LETTERS[i] + '</span>' + o + '</button>'
+    ).join('');
+    document.getElementById('prev').disabled = current === 0;
+    document.getElementById('next').disabled = current === TASKS.length - 1;
+  }
+
+  function show(i) {
+    current = Math.min(Math.max(0, i), TASKS.length - 1);
+    save(EXAM + '::current', current);
+    pad.setSheet(sheetId(current)); // вот и всё переключение листа
+    renderTask();
+    renderNav();
+    const b = nav.querySelector('[data-i="' + current + '"]');
+    if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
+  document.getElementById('prev').addEventListener('click', () => show(current - 1));
+  document.getElementById('next').addEventListener('click', () => show(current + 1));
+  document.getElementById('opts').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const a = +b.dataset.a;
+    if (answers[current] === a) delete answers[current]; else answers[current] = a;
+    save(EXAM + '::answers', answers);
+    renderTask();
+    renderNav();
+  });
+
+  // Свернуть/развернуть задание
+  const collapseBtn = document.getElementById('collapse');
+  function setCollapsed(c) {
+    card.classList.toggle('collapsed', c);
+    collapseBtn.setAttribute('aria-expanded', String(!c));
+    collapseBtn.setAttribute('aria-label', c ? 'Развернуть задание' : 'Свернуть задание');
+    collapseBtn.title = collapseBtn.getAttribute('aria-label');
+    save(EXAM + '::collapsed', c);
+    keepInside();
+  }
+  collapseBtn.addEventListener('click', () => setCollapsed(!card.classList.contains('collapsed')));
+
+  // Перетаскивание задания по листу
+  let drag = null;
+  function place(x, y) {
+    const bw = board.clientWidth, bh = board.clientHeight;
+    const cw = card.offsetWidth, hh = head.offsetHeight;
+    x = Math.min(Math.max(8, x), Math.max(8, bw - cw - 8));
+    y = Math.min(Math.max(8, y), Math.max(8, bh - hh - 8));
+    card.classList.add('placed');
+    card.style.left = x + 'px';
+    card.style.top = y + 'px';
+    return { x, y };
+  }
+  function keepInside() {
+    if (card.classList.contains('placed')) place(card.offsetLeft, card.offsetTop);
+  }
+  head.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    head.setPointerCapture(e.pointerId);
+    drag = { id: e.pointerId, dx: e.clientX - card.offsetLeft - board.getBoundingClientRect().left, dy: e.clientY - card.offsetTop - board.getBoundingClientRect().top };
+    if (!card.classList.contains('placed')) {
+      const br = board.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      drag.dx = e.clientX - cr.left; drag.dy = e.clientY - cr.top;
+      place(cr.left - br.left, cr.top - br.top);
+    }
+    head.classList.add('dragging');
+  });
+  head.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const br = board.getBoundingClientRect();
+    place(e.clientX - br.left - drag.dx, e.clientY - br.top - drag.dy);
+  });
+  const endDrag = e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    drag = null;
+    head.classList.remove('dragging');
+    save(EXAM + '::card', { x: card.offsetLeft, y: card.offsetTop });
+  };
+  head.addEventListener('pointerup', endDrag);
+  head.addEventListener('pointercancel', endDrag);
+  window.addEventListener('resize', keepInside);
+
+  // Таймер (для примера — 45 минут от открытия страницы)
+  const end = Date.now() + 45 * 60 * 1000;
+  const timerEl = document.getElementById('timer');
+  setInterval(() => {
+    const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    timerEl.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+
+  renderTask();
+  renderNav();
+  if (load(EXAM + '::collapsed', false)) setCollapsed(true);
+  const pos = load(EXAM + '::card', null);
+  if (pos && board.clientWidth > 700) place(pos.x, pos.y);
+})();
+</script>
+</body>
+</html>
